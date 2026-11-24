@@ -27,8 +27,8 @@ import java.util.Map;
 
 import se.vti.certain.analysis.modifiers.VehicleTypeModifier;
 import se.vti.certain.analysis.modifiers.ZoneModifier;
-import se.vti.certain.analysis.observables.AverageTimeFromVehicleRequestToArrival;
 import se.vti.certain.analysis.observables.NumberOfMissions;
+import se.vti.certain.analysis.observables.ObservableUtils;
 import se.vti.certain.analysis.observables.ShareOfIncompleteMissions;
 import se.vti.certain.datastructures.IncidentType;
 import se.vti.certain.datastructures.VehicleType;
@@ -98,10 +98,10 @@ public class Transportforum2026 {
 			var runner = createRunner(1.0, 1.0, incidentIntensityFactor);
 			runner.run(90, season, typeOfDay, 100, 1.0);
 			intensityFactor.add(incidentIntensityFactor);
-			numberOfMissions.add(runner.analyzer.getStatistics().get(NumberOfMissions.NAME).getMean());
+			numberOfMissions.add(runner.observableAnalyzer.getStatistics().get(NumberOfMissions.NAME).getMean());
 			timeToArrival
-					.add(runner.analyzer.getStatistics().get(AverageTimeFromVehicleRequestToArrival.NAME).getMean());
-			percentageIncomplete.add(runner.analyzer.getStatistics().get(ShareOfIncompleteMissions.NAME).getMean());
+					.add(runner.observableAnalyzer.getStatistics().get(ObservableUtils.VEH_DELAY_MIN).getMean());
+			percentageIncomplete.add(runner.observableAnalyzer.getStatistics().get(ShareOfIncompleteMissions.NAME).getMean());
 		}
 
 		System.out.println();
@@ -125,10 +125,10 @@ public class Transportforum2026 {
 			var runner = createRunner(0.6, chargingRateFactor, 5.0);
 			runner.run(90, season, typeOfDay, 100, 1.0);
 			chargingRateFactors.add(chargingRateFactor);
-			numberOfMissions.add(runner.analyzer.getStatistics().get(NumberOfMissions.NAME).getMean());
+			numberOfMissions.add(runner.observableAnalyzer.getStatistics().get(NumberOfMissions.NAME).getMean());
 			timeToArrival
-					.add(runner.analyzer.getStatistics().get(AverageTimeFromVehicleRequestToArrival.NAME).getMean());
-			percentageIncomplete.add(runner.analyzer.getStatistics().get(ShareOfIncompleteMissions.NAME).getMean());
+					.add(runner.observableAnalyzer.getStatistics().get(ObservableUtils.VEH_DELAY_MIN).getMean());
+			percentageIncomplete.add(runner.observableAnalyzer.getStatistics().get(ShareOfIncompleteMissions.NAME).getMean());
 		}
 
 		System.out.println();
@@ -153,10 +153,10 @@ public class Transportforum2026 {
 			runner.run(90, season, typeOfDay, 100, 1.0);
 
 			batteryCapacityFactors.add(batteryCapacityFactor);
-			numberOfMissions.add(runner.analyzer.getStatistics().get(NumberOfMissions.NAME).getMean());
+			numberOfMissions.add(runner.observableAnalyzer.getStatistics().get(NumberOfMissions.NAME).getMean());
 			timeToArrival
-					.add(runner.analyzer.getStatistics().get(AverageTimeFromVehicleRequestToArrival.NAME).getMean());
-			percentageIncomplete.add(runner.analyzer.getStatistics().get(ShareOfIncompleteMissions.NAME).getMean());
+					.add(runner.observableAnalyzer.getStatistics().get(ObservableUtils.VEH_DELAY_MIN).getMean());
+			percentageIncomplete.add(runner.observableAnalyzer.getStatistics().get(ShareOfIncompleteMissions.NAME).getMean());
 		}
 
 		System.out.println();
@@ -181,10 +181,10 @@ public class Transportforum2026 {
 			runner.run(90, season, typeOfDay, 100, minRelSOC);
 
 			minRelSOCs.add(minRelSOC);
-			numberOfMissions.add(runner.analyzer.getStatistics().get(NumberOfMissions.NAME).getMean());
+			numberOfMissions.add(runner.observableAnalyzer.getStatistics().get(NumberOfMissions.NAME).getMean());
 			timeToArrival
-					.add(runner.analyzer.getStatistics().get(AverageTimeFromVehicleRequestToArrival.NAME).getMean());
-			percentageIncomplete.add(runner.analyzer.getStatistics().get(ShareOfIncompleteMissions.NAME).getMean());
+					.add(runner.observableAnalyzer.getStatistics().get(ObservableUtils.VEH_DELAY_MIN).getMean());
+			percentageIncomplete.add(runner.observableAnalyzer.getStatistics().get(ShareOfIncompleteMissions.NAME).getMean());
 		}
 		
 		System.out.println();

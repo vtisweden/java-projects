@@ -28,14 +28,13 @@ import java.util.Map;
 import java.util.Random;
 import java.util.function.Function;
 
+import se.vti.certain.analysis.ObservableReplicationAnalyzer;
 import se.vti.certain.analysis.ReplicationAnalyzer;
 import se.vti.certain.analysis.ReplicationRunner;
-import se.vti.certain.analysis.observables.AverageMissingSOCWhenOutOfCharge;
-import se.vti.certain.analysis.observables.AverageOverVehiclesObservable;
-import se.vti.certain.analysis.observables.AverageTimeFromVehicleRequestToArrival;
 import se.vti.certain.analysis.observables.NumberOfMissions;
+import se.vti.certain.analysis.observables.Observable;
+import se.vti.certain.analysis.observables.ObservableUtils;
 import se.vti.certain.analysis.observables.ShareOfIncompleteMissions;
-import se.vti.certain.analysis.observables.ShareOfVehiclesRunningOutOfCharge;
 import se.vti.certain.datastructures.IncidentType;
 import se.vti.certain.datastructures.Mission;
 import se.vti.certain.datastructures.Station;
@@ -124,8 +123,18 @@ class RTOG_Runner {
 		return this;
 	}
 
-	ReplicationAnalyzer analyzer = null;
+	RTOG_Runner addSpecialObservable(Observable specialObservable) {
+		return this.addSpecialObservable(specialObservable.getName(), specialObservable);
+	}
 
+	ObservableReplicationAnalyzer observableAnalyzer = null;
+	List<ReplicationAnalyzer> analyzers = new ArrayList<>();
+
+	public RTOG_Runner addSpecialAnalyzer(ReplicationAnalyzer analyzer) {
+		this.analyzers.add(analyzer);
+		return this;
+	}
+	
 	void run(int numberOfDays, Season season, TypeOfDay typeOfDay, int numberOfReplications, double minRelSOC) {
 
 		var rnd = new Random();
@@ -152,28 +161,23 @@ class RTOG_Runner {
 				.setPrototypeMissions(this.prototypeMissions).addSpecialMissions(this.specialMissions);
 		replicationRunner.run();
 
-		this.analyzer = new ReplicationAnalyzer();
-		this.analyzer.addObservable(NumberOfMissions.NAME, new NumberOfMissions());
-		this.analyzer.addObservable(ShareOfIncompleteMissions.NAME, new ShareOfIncompleteMissions());
-
-		this.analyzer.addObservable(AverageTimeFromVehicleRequestToArrival.NAME, new AverageOverVehiclesObservable(
-				l -> 60.0 * (l.arrivalAtSite_h() - l.vehicleRequestedEvent.getRequestTime_h())));
-		this.analyzer.addObservable(ShareOfVehiclesRunningOutOfCharge.NAME,
-				new AverageOverVehiclesObservable(l -> l.finalStateOfCharge_kWh() < 0.0 ? 100.0 : 0.0));
-		this.analyzer.addObservable(AverageMissingSOCWhenOutOfCharge.NAME,
-				new AverageOverVehiclesObservable(l -> 0.0 - l.finalStateOfCharge_kWh())
-						.setIncludeVehicleLog(l -> l.finalStateOfCharge_kWh() < 0));
-
-		this.analyzer.addObservable("OLD: "+ AverageTimeFromVehicleRequestToArrival.NAME,
-				new AverageTimeFromVehicleRequestToArrival());
-		this.analyzer.addObservable("OLD: "+ ShareOfVehiclesRunningOutOfCharge.NAME, new ShareOfVehiclesRunningOutOfCharge());
-		this.analyzer.addObservable("OLD: "+ AverageMissingSOCWhenOutOfCharge.NAME, new AverageMissingSOCWhenOutOfCharge());
-
+		System.out.println();
+		this.observableAnalyzer = new ObservableReplicationAnalyzer();
+		this.observableAnalyzer.addObservable(NumberOfMissions.NAME, new NumberOfMissions());
+		this.observableAnalyzer.addObservable(ShareOfIncompleteMissions.NAME, new ShareOfIncompleteMissions());
+		this.observableAnalyzer.addObservable(ObservableUtils.VEH_DELAY_MIN, ObservableUtils.createAverageVehicleDelay_min());
+		this.observableAnalyzer.addObservable(ObservableUtils.VEHS_OUT_OF_CHARGE, ObservableUtils.createVehsOutOfChargeShare());
+		this.observableAnalyzer.addObservable(ObservableUtils.DEFICIT_SOC, ObservableUtils.createAverageDeficitSOC());
 		for (var nameAndMission : this.specialObservables.entrySet()) {
-			this.analyzer.addObservable(nameAndMission.getKey(), nameAndMission.getValue());
+			this.observableAnalyzer.addObservable(nameAndMission.getKey(), nameAndMission.getValue());
 		}
-
-		this.analyzer.add(replicationRunner.getSimulatedSystemStates());
-		System.out.println(this.analyzer);
+		this.analyzers.addFirst(this.observableAnalyzer);
+		
+		for (var analyzer : this.analyzers) {
+			analyzer.process(replicationRunner.getSimulatedSystemStates());
+			System.out.println();
+			System.out.println(analyzer.getName());
+			System.out.println(analyzer);
+		}
 	}
 }

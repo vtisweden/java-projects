@@ -1,7 +1,7 @@
 /**
- * se.vti.certain.analysis.observables
+ * se.vti.certain
  * 
- * Copyright (C) 2025 by Gunnar Flötteröd (VTI, LiU).
+ * Copyright (C) 2026 by Gunnar Flötteröd (VTI, LiU).
  * 
  * VTI = Swedish National Road and Transport Institute
  * LiU = Linköping University, Sweden
@@ -19,33 +19,21 @@
  */
 package se.vti.certain.analysis.observables;
 
-import java.util.List;
 import java.util.function.Function;
 
+import se.vti.certain.datastructures.Mission;
 import se.vti.certain.simulation.missionimplementation.SystemState;
-import se.vti.certain.simulation.missionimplementation.VehicleMissionLog;
 
 /**
  * @author GunnarF
  */
-public class ShareOfVehiclesRunningOutOfCharge implements Function<SystemState, Double> {
+public interface Observable extends Function<SystemState, Double> {
 
-	public static String NAME = "Vehs. out of charge [%]";
-	
+	public String getName();
+
+	public Observable setIncludeMissions(Function<Mission, Boolean> includeMission);
+
 	@Override
-	public Double apply(SystemState state) {
-		double numberOutOfCharge = 0.0;
-		double totalNumber = 0.0;		
-		for (List<VehicleMissionLog> listOfLogs : state.getMission2VehicleMissionLogs().values()) {
-			for (VehicleMissionLog log : listOfLogs) {
-				if (log.finalStateOfCharge_kWh() < 0.0) {
-//					System.out.println("FINAL SOC: " + log.finalStateOfCharge_kWh());
-					numberOutOfCharge++;
-				}
-				totalNumber++;
-			}
-		}
-		return (100.0 * numberOutOfCharge / totalNumber);
-	}
+	public Double apply(SystemState state);
 
 }

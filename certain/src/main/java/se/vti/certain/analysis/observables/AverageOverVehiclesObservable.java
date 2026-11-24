@@ -28,22 +28,20 @@ import se.vti.certain.simulation.missionimplementation.VehicleMissionLog;
 /**
  * @author GunnarF
  */
-public class AverageOverVehiclesObservable implements Function<SystemState, Double> {
+public class AverageOverVehiclesObservable implements Observable {
 
+	private final String name;
+	
 	private final Function<VehicleMissionLog, Double> vehLog2Observable;
 
 	private Function<Mission, Boolean> includeMission;
 
 	private Function<VehicleMissionLog, Boolean> includeVehicleLog;
 
-	public AverageOverVehiclesObservable(Function<VehicleMissionLog, Double> vehLog2Observable) {
+	public AverageOverVehiclesObservable(String name, Function<VehicleMissionLog, Double> vehLog2Observable) {
+		this.name = name;
 		this.vehLog2Observable = vehLog2Observable;
 		this.setIncludeMissions(m -> true).setIncludeVehicleLog(l -> true);
-	}
-
-	public AverageOverVehiclesObservable setIncludeMissions(Function<Mission, Boolean> includeMission) {
-		this.includeMission = includeMission;
-		return this;
 	}
 
 	public AverageOverVehiclesObservable setIncludeVehicleLog(Function<VehicleMissionLog, Boolean> includeVehicleLog) {
@@ -51,6 +49,17 @@ public class AverageOverVehiclesObservable implements Function<SystemState, Doub
 		return this;
 	}
 
+	@Override
+	public AverageOverVehiclesObservable setIncludeMissions(Function<Mission, Boolean> includeMission) {
+		this.includeMission = includeMission;
+		return this;
+	}
+
+	@Override
+	public String getName() {
+		return this.name;
+	}
+	
 	@Override
 	public Double apply(SystemState state) {
 		double observableSum = 0;

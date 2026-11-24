@@ -27,12 +27,9 @@ import java.util.Map;
 
 import se.vti.certain.analysis.modifiers.VehicleTypeModifier;
 import se.vti.certain.analysis.modifiers.ZoneModifier;
-import se.vti.certain.analysis.observables.AverageMissingSOCWhenOutOfCharge;
-import se.vti.certain.analysis.observables.AverageOverVehiclesObservable;
-import se.vti.certain.analysis.observables.AverageTimeFromVehicleRequestToArrival;
 import se.vti.certain.analysis.observables.NumberOfMissions;
+import se.vti.certain.analysis.observables.ObservableUtils;
 import se.vti.certain.analysis.observables.ShareOfIncompleteMissions;
-import se.vti.certain.analysis.observables.ShareOfVehiclesRunningOutOfCharge;
 import se.vti.certain.datastructures.IncidentType;
 import se.vti.certain.datastructures.Mission;
 import se.vti.certain.datastructures.VehicleType;
@@ -92,19 +89,16 @@ class EonBrand {
 		this.eonMission.setStartTime_h(15.5);
 		this.runner.addSpecialMission(this.eonMission);
 
-		this.runner.addSpecialObservable("Eon: " + ShareOfIncompleteMissions.NAME,
+		this.runner.addSpecialObservable("EON:" + ShareOfIncompleteMissions.NAME,
 				new ShareOfIncompleteMissions(m -> m == this.eonMission));
-		this.runner.addSpecialObservable("Eon: " + AverageMissingSOCWhenOutOfCharge.NAME,
-				new AverageOverVehiclesObservable(l -> 0.0 - l.finalStateOfCharge_kWh())
-						.setIncludeVehicleLog(l -> l.finalStateOfCharge_kWh() < 0)
-						.setIncludeMissions(m -> m == eonMission));
-		this.runner.addSpecialObservable("Eon: " + AverageTimeFromVehicleRequestToArrival.NAME,
-				new AverageOverVehiclesObservable(
-						l -> 60.0 * (l.arrivalAtSite_h() - l.vehicleRequestedEvent.getRequestTime_h()))
-						.setIncludeMissions(m -> m == eonMission));
-		this.runner.addSpecialObservable("Eon: " + ShareOfVehiclesRunningOutOfCharge.NAME,
-				new AverageOverVehiclesObservable(l -> l.finalStateOfCharge_kWh() < 0.0 ? 1.0 : 0.0)
-						.setIncludeMissions(m -> m == eonMission));
+		this.runner.addSpecialObservable(ObservableUtils.createMissionSpecificObservable(this.eonMission, "EON",
+				ObservableUtils.createAverageDeficitSOC()));
+		this.runner.addSpecialObservable(ObservableUtils.createMissionSpecificObservable(this.eonMission, "EON",
+				ObservableUtils.createAverageVehicleDelay_min()));
+		this.runner.addSpecialObservable(ObservableUtils.createMissionSpecificObservable(this.eonMission, "EON",
+				ObservableUtils.createVehsOutOfChargeShare()));
+
+		this.runner.addSpecialAnalyzer(new SingleMissionAnalyzer(this.eonMission, "EON mission"));
 	}
 
 //	static RTOG_Runner createRunner(double batteryCapacityFactor, double chargingRateFactor,
@@ -178,10 +172,9 @@ class EonBrand {
 			var runner = eonBrand.runner;
 			runner.run(90, season, typeOfDay, 100, 1.0);
 			intensityFactor.add(incidentIntensityFactor);
-			numberOfMissions.add(runner.analyzer.getStatistics().get(NumberOfMissions.NAME).getMean());
-			timeToArrival
-					.add(runner.analyzer.getStatistics().get(AverageTimeFromVehicleRequestToArrival.NAME).getMean());
-			percentageIncomplete.add(runner.analyzer.getStatistics().get(ShareOfIncompleteMissions.NAME).getMean());
+			numberOfMissions.add(runner.observableAnalyzer.getStatistics().get(NumberOfMissions.NAME).getMean());
+			timeToArrival.add(runner.observableAnalyzer.getStatistics().get(ObservableUtils.VEH_DELAY_MIN).getMean());
+			percentageIncomplete.add(runner.observableAnalyzer.getStatistics().get(ShareOfIncompleteMissions.NAME).getMean());
 		}
 
 		System.out.println();
@@ -209,10 +202,9 @@ class EonBrand {
 			var runner = eonBrand.runner;
 			runner.run(90, season, typeOfDay, 100, 1.0);
 			chargingRateFactors.add(chargingRateFactor);
-			numberOfMissions.add(runner.analyzer.getStatistics().get(NumberOfMissions.NAME).getMean());
-			timeToArrival
-					.add(runner.analyzer.getStatistics().get(AverageTimeFromVehicleRequestToArrival.NAME).getMean());
-			percentageIncomplete.add(runner.analyzer.getStatistics().get(ShareOfIncompleteMissions.NAME).getMean());
+			numberOfMissions.add(runner.observableAnalyzer.getStatistics().get(NumberOfMissions.NAME).getMean());
+			timeToArrival.add(runner.observableAnalyzer.getStatistics().get(ObservableUtils.VEH_DELAY_MIN).getMean());
+			percentageIncomplete.add(runner.observableAnalyzer.getStatistics().get(ShareOfIncompleteMissions.NAME).getMean());
 		}
 
 		System.out.println();
@@ -241,10 +233,9 @@ class EonBrand {
 			runner.run(90, season, typeOfDay, 100, 1.0);
 
 			batteryCapacityFactors.add(batteryCapacityFactor);
-			numberOfMissions.add(runner.analyzer.getStatistics().get(NumberOfMissions.NAME).getMean());
-			timeToArrival
-					.add(runner.analyzer.getStatistics().get(AverageTimeFromVehicleRequestToArrival.NAME).getMean());
-			percentageIncomplete.add(runner.analyzer.getStatistics().get(ShareOfIncompleteMissions.NAME).getMean());
+			numberOfMissions.add(runner.observableAnalyzer.getStatistics().get(NumberOfMissions.NAME).getMean());
+			timeToArrival.add(runner.observableAnalyzer.getStatistics().get(ObservableUtils.VEH_DELAY_MIN).getMean());
+			percentageIncomplete.add(runner.observableAnalyzer.getStatistics().get(ShareOfIncompleteMissions.NAME).getMean());
 		}
 
 		System.out.println();
@@ -271,13 +262,12 @@ class EonBrand {
 
 			System.out.println();
 			System.out.println("MIN CHARGING LEVEL = " + minRelSOC);
-			runner.run(90, season, typeOfDay, 100, minRelSOC);
+			runner.run(90, season, typeOfDay, 10, minRelSOC);
 
 			minRelSOCs.add(minRelSOC);
-			numberOfMissions.add(runner.analyzer.getStatistics().get(NumberOfMissions.NAME).getMean());
-			timeToArrival
-					.add(runner.analyzer.getStatistics().get(AverageTimeFromVehicleRequestToArrival.NAME).getMean());
-			percentageIncomplete.add(runner.analyzer.getStatistics().get(ShareOfIncompleteMissions.NAME).getMean());
+			numberOfMissions.add(runner.observableAnalyzer.getStatistics().get(NumberOfMissions.NAME).getMean());
+			timeToArrival.add(runner.observableAnalyzer.getStatistics().get(ObservableUtils.VEH_DELAY_MIN).getMean());
+			percentageIncomplete.add(runner.observableAnalyzer.getStatistics().get(ShareOfIncompleteMissions.NAME).getMean());
 		}
 
 		System.out.println();
@@ -293,13 +283,9 @@ class EonBrand {
 	 * 
 	 */
 	static void test(Season season, TypeOfDay typeOfDay) throws IOException {
-		for (double minRelSOC : new double[] { 1.0 }) {
-			var eonBrand = new EonBrand(1.0, 1.0, 1.0);
+			var eonBrand = new EonBrand(0.1, 1.0, 10.0);
 			var runner = eonBrand.runner;
-			System.out.println();
-			System.out.println("MIN CHARGING LEVEL = " + minRelSOC);
-			runner.run(90, season, typeOfDay, 100, minRelSOC);
-		}
+			runner.run(90, season, typeOfDay, 100, 1.0);
 	}
 
 	public static void main(String[] args) throws IOException {

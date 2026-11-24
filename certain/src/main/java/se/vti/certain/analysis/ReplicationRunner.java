@@ -26,10 +26,6 @@ import java.util.List;
 import java.util.Map;
 import java.util.Random;
 
-import se.vti.certain.analysis.observables.AverageMissingSOCWhenOutOfCharge;
-import se.vti.certain.analysis.observables.AverageTimeFromVehicleRequestToArrival;
-import se.vti.certain.analysis.observables.NumberOfMissions;
-import se.vti.certain.analysis.observables.ShareOfVehiclesRunningOutOfCharge;
 import se.vti.certain.datastructures.IncidentType;
 import se.vti.certain.datastructures.Mission;
 import se.vti.certain.datastructures.Station;
@@ -218,15 +214,15 @@ public class ReplicationRunner {
 				.setId2Vehicle(id2Vehicle).setPrototypeMissions(prototypeMissions);
 		replicationRunner.run();
 
-		var analyzer = new ReplicationAnalyzer();
-		analyzer.addObservable(NumberOfMissions.NAME, new NumberOfMissions());
-		analyzer.addObservable(AverageTimeFromVehicleRequestToArrival.NAME,
-				new AverageTimeFromVehicleRequestToArrival());
-		analyzer.addObservable(ShareOfVehiclesRunningOutOfCharge.NAME, new ShareOfVehiclesRunningOutOfCharge());
-		analyzer.addObservable(AverageMissingSOCWhenOutOfCharge.NAME, new AverageMissingSOCWhenOutOfCharge());
-
-		analyzer.add(replicationRunner.getSimulatedSystemStates());
-		System.out.println(analyzer);
+//		var analyzer = new ReplicationAnalyzer();
+//		analyzer.addObservable(NumberOfMissions.NAME, new NumberOfMissions());
+//		analyzer.addObservable(AverageTimeFromVehicleRequestToArrival.NAME,
+//				new AverageTimeFromVehicleRequestToArrival());
+//		analyzer.addObservable(ShareOfVehiclesRunningOutOfCharge.NAME, new ShareOfVehiclesRunningOutOfCharge());
+//		analyzer.addObservable(AverageMissingSOCWhenOutOfCharge.NAME, new AverageMissingSOCWhenOutOfCharge());
+//
+//		analyzer.add(replicationRunner.getSimulatedSystemStates());
+//		System.out.println(analyzer);
 
 	}
 }
