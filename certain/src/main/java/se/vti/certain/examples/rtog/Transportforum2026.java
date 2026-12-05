@@ -25,11 +25,11 @@ import java.util.ArrayList;
 import java.util.Locale;
 import java.util.Map;
 
+import se.vti.certain.analysis.metrics.NumberOfMissions;
+import se.vti.certain.analysis.metrics.ShareOfIncompleteMissions;
+import se.vti.certain.analysis.metrics.VehicleMetrics;
 import se.vti.certain.analysis.modifiers.VehicleTypeModifier;
 import se.vti.certain.analysis.modifiers.ZoneModifier;
-import se.vti.certain.analysis.observables.NumberOfMissions;
-import se.vti.certain.analysis.observables.ObservableUtils;
-import se.vti.certain.analysis.observables.ShareOfIncompleteMissions;
 import se.vti.certain.datastructures.IncidentType;
 import se.vti.certain.datastructures.VehicleType;
 import se.vti.certain.spatial.Zone;
@@ -100,7 +100,7 @@ public class Transportforum2026 {
 			intensityFactor.add(incidentIntensityFactor);
 			numberOfMissions.add(runner.observableAnalyzer.getStatistics().get(NumberOfMissions.NAME).getMean());
 			timeToArrival
-					.add(runner.observableAnalyzer.getStatistics().get(ObservableUtils.VEH_DELAY_MIN).getMean());
+					.add(runner.observableAnalyzer.getStatistics().get(VehicleMetrics.VEH_DELAY_MIN).getMean());
 			percentageIncomplete.add(runner.observableAnalyzer.getStatistics().get(ShareOfIncompleteMissions.NAME).getMean());
 		}
 
@@ -127,7 +127,7 @@ public class Transportforum2026 {
 			chargingRateFactors.add(chargingRateFactor);
 			numberOfMissions.add(runner.observableAnalyzer.getStatistics().get(NumberOfMissions.NAME).getMean());
 			timeToArrival
-					.add(runner.observableAnalyzer.getStatistics().get(ObservableUtils.VEH_DELAY_MIN).getMean());
+					.add(runner.observableAnalyzer.getStatistics().get(VehicleMetrics.VEH_DELAY_MIN).getMean());
 			percentageIncomplete.add(runner.observableAnalyzer.getStatistics().get(ShareOfIncompleteMissions.NAME).getMean());
 		}
 
@@ -155,7 +155,7 @@ public class Transportforum2026 {
 			batteryCapacityFactors.add(batteryCapacityFactor);
 			numberOfMissions.add(runner.observableAnalyzer.getStatistics().get(NumberOfMissions.NAME).getMean());
 			timeToArrival
-					.add(runner.observableAnalyzer.getStatistics().get(ObservableUtils.VEH_DELAY_MIN).getMean());
+					.add(runner.observableAnalyzer.getStatistics().get(VehicleMetrics.VEH_DELAY_MIN).getMean());
 			percentageIncomplete.add(runner.observableAnalyzer.getStatistics().get(ShareOfIncompleteMissions.NAME).getMean());
 		}
 
@@ -183,7 +183,7 @@ public class Transportforum2026 {
 			minRelSOCs.add(minRelSOC);
 			numberOfMissions.add(runner.observableAnalyzer.getStatistics().get(NumberOfMissions.NAME).getMean());
 			timeToArrival
-					.add(runner.observableAnalyzer.getStatistics().get(ObservableUtils.VEH_DELAY_MIN).getMean());
+					.add(runner.observableAnalyzer.getStatistics().get(VehicleMetrics.VEH_DELAY_MIN).getMean());
 			percentageIncomplete.add(runner.observableAnalyzer.getStatistics().get(ShareOfIncompleteMissions.NAME).getMean());
 		}
 		

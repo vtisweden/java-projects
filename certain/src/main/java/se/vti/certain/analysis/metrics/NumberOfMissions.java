@@ -1,7 +1,7 @@
 /**
- * se.vti.certain.analysis.observables
+ * se.vti.certain
  * 
- * Copyright (C) 2025 by Gunnar Flötteröd (VTI, LiU).
+ * Copyright (C) 2026 by Gunnar Flötteröd (VTI, LiU).
  * 
  * VTI = Swedish National Road and Transport Institute
  * LiU = Linköping University, Sweden
@@ -17,25 +17,24 @@
  * You should have received a copy of the GNU General Public License along with this program.
  * If not, see <https://www.gnu.org/licenses/>. See also COPYING and WARRANTY file.
  */
-package se.vti.certain.analysis.observables;
-
-import java.util.function.Function;
+package se.vti.certain.analysis.metrics;
 
 import se.vti.certain.simulation.missionimplementation.SystemState;
-import se.vti.certain.temporal.TimeOfDay;
 
 /**
  * @author GunnarF
  */
-public class ShareOfDaytimeIncidents implements Function<SystemState, Double> {
+public class NumberOfMissions implements Metric {
 
-	public static String NAME = "Daytime incidents [%]";
+	public static final String NAME = "No. of missions";
 
 	@Override
-	public Double apply(SystemState state) {
-		double numberOfDaytimeIncidents = state.getMission2VehicleMissionLogs().keySet().stream()
-				.filter(m -> TimeOfDay.DAY.equals(m.getTimeOfDay())).count();
-		return 100.0 * numberOfDaytimeIncidents / state.getMission2VehicleMissionLogs().size();
+	public String name() {
+		return NAME;
 	}
 
+	@Override
+	public double evaluate(SystemState state) {
+		return state.getMission2VehicleMissionLogs().size();
+	}
 }

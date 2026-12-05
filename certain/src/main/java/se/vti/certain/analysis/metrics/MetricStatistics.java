@@ -17,23 +17,27 @@
  * You should have received a copy of the GNU General Public License along with this program.
  * If not, see <https://www.gnu.org/licenses/>. See also COPYING and WARRANTY file.
  */
-package se.vti.certain.analysis.observables;
+package se.vti.certain.analysis.metrics;
 
-import java.util.function.Function;
-
-import se.vti.certain.datastructures.Mission;
-import se.vti.certain.simulation.missionimplementation.SystemState;
+import org.apache.commons.math3.stat.descriptive.DescriptiveStatistics;
 
 /**
  * @author GunnarF
  */
-public interface Observable extends Function<SystemState, Double> {
+public class MetricStatistics {
 
-	public String getName();
+	private final Metric metric;
+	private final DescriptiveStatistics statistics = new DescriptiveStatistics();
 
-	public Observable setIncludeMissions(Function<Mission, Boolean> includeMission);
+	public MetricStatistics(Metric metric) {
+		this.metric = metric;
+	}
 
-	@Override
-	public Double apply(SystemState state);
+	public Metric getMetric() {
+		return metric;
+	}
 
+	public DescriptiveStatistics getStatistics() {
+		return statistics;
+	}
 }

@@ -22,26 +22,23 @@ package se.vti.certain.examples.rtog;
 import java.io.File;
 import java.io.IOException;
 import java.util.ArrayList;
-import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Random;
-import java.util.function.Function;
 
-import se.vti.certain.analysis.ObservableReplicationAnalyzer;
 import se.vti.certain.analysis.ReplicationAnalyzer;
 import se.vti.certain.analysis.ReplicationRunner;
-import se.vti.certain.analysis.observables.NumberOfMissions;
-import se.vti.certain.analysis.observables.Observable;
-import se.vti.certain.analysis.observables.ObservableUtils;
-import se.vti.certain.analysis.observables.ShareOfIncompleteMissions;
+import se.vti.certain.analysis.metrics.Metric;
+import se.vti.certain.analysis.metrics.MetricEvaluator;
+import se.vti.certain.analysis.metrics.NumberOfMissions;
+import se.vti.certain.analysis.metrics.ShareOfIncompleteMissions;
+import se.vti.certain.analysis.metrics.VehicleMetrics;
 import se.vti.certain.datastructures.IncidentType;
 import se.vti.certain.datastructures.Mission;
 import se.vti.certain.datastructures.Station;
 import se.vti.certain.datastructures.Vehicle;
 import se.vti.certain.datastructures.VehicleType;
 import se.vti.certain.simulation.SimulationTimeLine;
-import se.vti.certain.simulation.missionimplementation.SystemState;
 import se.vti.certain.spatial.DistanceType;
 import se.vti.certain.spatial.Distances;
 import se.vti.certain.spatial.Zone;
@@ -78,7 +75,7 @@ class RTOG_Runner {
 
 	List<Mission> specialMissions = new ArrayList<>();
 
-	Map<String, Function<SystemState, Double>> specialObservables = new LinkedHashMap<>();
+	List<Metric> specialMetrics = new ArrayList<>();
 
 	RTOG_Runner() {
 	}
@@ -118,16 +115,12 @@ class RTOG_Runner {
 		return this;
 	}
 
-	RTOG_Runner addSpecialObservable(String name, Function<SystemState, Double> specialObservable) {
-		this.specialObservables.put(name, specialObservable);
-		return this;
+	RTOG_Runner addSpecialMetric(Metric metric) {
+	    this.specialMetrics.add(metric);
+	    return this;
 	}
 
-	RTOG_Runner addSpecialObservable(Observable specialObservable) {
-		return this.addSpecialObservable(specialObservable.getName(), specialObservable);
-	}
-
-	ObservableReplicationAnalyzer observableAnalyzer = null;
+	MetricEvaluator observableAnalyzer = null;
 	List<ReplicationAnalyzer> analyzers = new ArrayList<>();
 
 	public RTOG_Runner addSpecialAnalyzer(ReplicationAnalyzer analyzer) {
@@ -162,14 +155,15 @@ class RTOG_Runner {
 		replicationRunner.run();
 
 		System.out.println();
-		this.observableAnalyzer = new ObservableReplicationAnalyzer();
-		this.observableAnalyzer.addObservable(NumberOfMissions.NAME, new NumberOfMissions());
-		this.observableAnalyzer.addObservable(ShareOfIncompleteMissions.NAME, new ShareOfIncompleteMissions());
-		this.observableAnalyzer.addObservable(ObservableUtils.VEH_DELAY_MIN, ObservableUtils.createAverageVehicleDelay_min());
-		this.observableAnalyzer.addObservable(ObservableUtils.VEHS_OUT_OF_CHARGE, ObservableUtils.createVehsOutOfChargeShare());
-		this.observableAnalyzer.addObservable(ObservableUtils.DEFICIT_SOC, ObservableUtils.createAverageDeficitSOC());
-		for (var nameAndMission : this.specialObservables.entrySet()) {
-			this.observableAnalyzer.addObservable(nameAndMission.getKey(), nameAndMission.getValue());
+		this.observableAnalyzer = new MetricEvaluator()
+		        .add(new NumberOfMissions())
+		        .add(new ShareOfIncompleteMissions())
+		        .add(VehicleMetrics.createAverageVehicleDelay_min())
+		        .add(VehicleMetrics.createVehsOutOfChargeShare())
+		        .add(VehicleMetrics.createAverageDeficitSOC());
+
+		for (var metric : this.specialMetrics) {
+		    this.observableAnalyzer.add(metric);
 		}
 		this.analyzers.addFirst(this.observableAnalyzer);
 		

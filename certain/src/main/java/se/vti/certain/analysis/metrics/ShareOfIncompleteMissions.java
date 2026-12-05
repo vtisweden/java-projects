@@ -1,7 +1,7 @@
 /**
- * se.vti.certain.analysis.observables
+ * se.vti.certain
  * 
- * Copyright (C) 2025 by Gunnar Flötteröd (VTI, LiU).
+ * Copyright (C) 2026 by Gunnar Flötteröd (VTI, LiU).
  * 
  * VTI = Swedish National Road and Transport Institute
  * LiU = Linköping University, Sweden
@@ -17,9 +17,9 @@
  * You should have received a copy of the GNU General Public License along with this program.
  * If not, see <https://www.gnu.org/licenses/>. See also COPYING and WARRANTY file.
  */
-package se.vti.certain.analysis.observables;
+package se.vti.certain.analysis.metrics;
 
-import java.util.function.Function;
+import java.util.function.Predicate;
 
 import se.vti.certain.datastructures.Mission;
 import se.vti.certain.simulation.missionimplementation.SystemState;
@@ -28,28 +28,39 @@ import se.vti.certain.simulation.missionimplementation.VehicleMissionLog;
 /**
  * @author GunnarF
  */
-public class ShareOfIncompleteMissions implements Function<SystemState, Double> {
+public class ShareOfIncompleteMissions implements Metric {
 
-	public static String NAME = "Incomplete missions [%]";
+	public static final String NAME = "Incomplete missions [%]";
 
-	private Function<Mission, Boolean> includeMission = (m -> true);
+	private final String name;
+	private final Predicate<Mission> includeMission;
 
 	public ShareOfIncompleteMissions() {
+		this(NAME, mission -> true);
 	}
 
-	public ShareOfIncompleteMissions(Function<Mission, Boolean> includeMission) {
+	public ShareOfIncompleteMissions(Predicate<Mission> includeMission) {
+		this(NAME, includeMission);
+	}
+
+	public ShareOfIncompleteMissions(String name, Predicate<Mission> includeMission) {
+		this.name = name;
 		this.includeMission = includeMission;
 	}
 
 	@Override
-	public Double apply(SystemState state) {
+	public String name() {
+		return this.name;
+	}
+
+	@Override
+	public double evaluate(SystemState state) {
 		double failedNumber = 0.0;
 		double totalNumber = 0.0;
-
-		for (var missionAndLogs : state.getMission2VehicleMissionLogs().entrySet()) {
-			if (this.includeMission.apply(missionAndLogs.getKey())) {
+		for (var missionAndVehLogs : state.getMission2VehicleMissionLogs().entrySet()) {
+			if (this.includeMission.test(missionAndVehLogs.getKey())) {
 				boolean failed = false;
-				for (VehicleMissionLog log : missionAndLogs.getValue()) {
+				for (VehicleMissionLog log : missionAndVehLogs.getValue()) {
 					if (log.finalStateOfCharge_kWh() < 0.0) {
 						failed = true;
 						break;
@@ -61,6 +72,6 @@ public class ShareOfIncompleteMissions implements Function<SystemState, Double> 
 				totalNumber++;
 			}
 		}
-		return (totalNumber == 0) ? 0.0 : (100.0 * failedNumber / totalNumber);
+		return (totalNumber == 0.0) ? 0.0 : (100.0 * failedNumber / totalNumber);
 	}
 }

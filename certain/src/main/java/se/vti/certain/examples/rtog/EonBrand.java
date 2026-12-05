@@ -25,11 +25,12 @@ import java.util.ArrayList;
 import java.util.Locale;
 import java.util.Map;
 
+import se.vti.certain.analysis.SingleMissionAnalyzer;
+import se.vti.certain.analysis.metrics.NumberOfMissions;
+import se.vti.certain.analysis.metrics.ShareOfIncompleteMissions;
+import se.vti.certain.analysis.metrics.VehicleMetrics;
 import se.vti.certain.analysis.modifiers.VehicleTypeModifier;
 import se.vti.certain.analysis.modifiers.ZoneModifier;
-import se.vti.certain.analysis.observables.NumberOfMissions;
-import se.vti.certain.analysis.observables.ObservableUtils;
-import se.vti.certain.analysis.observables.ShareOfIncompleteMissions;
 import se.vti.certain.datastructures.IncidentType;
 import se.vti.certain.datastructures.Mission;
 import se.vti.certain.datastructures.VehicleType;
@@ -83,78 +84,22 @@ class EonBrand {
 		 * 
 		 * start: 2020-09-20 15:30:00
 		 */
-//		this.runner.prototypeMissions.clear(); // only eon
 		this.eonMission = Mission.readFromJson(new File("./rtog/input/eon-mission-corrected.json"),
 				this.runner.id2IncidentType, this.runner.id2Zone, this.runner.id2VehicleType, true).get(0);
 		this.eonMission.setStartTime_h(15.5);
 		this.runner.addSpecialMission(this.eonMission);
 
-		this.runner.addSpecialObservable("EON:" + ShareOfIncompleteMissions.NAME,
-				new ShareOfIncompleteMissions(m -> m == this.eonMission));
-		this.runner.addSpecialObservable(ObservableUtils.createMissionSpecificObservable(this.eonMission, "EON",
-				ObservableUtils.createAverageDeficitSOC()));
-		this.runner.addSpecialObservable(ObservableUtils.createMissionSpecificObservable(this.eonMission, "EON",
-				ObservableUtils.createAverageVehicleDelay_min()));
-		this.runner.addSpecialObservable(ObservableUtils.createMissionSpecificObservable(this.eonMission, "EON",
-				ObservableUtils.createVehsOutOfChargeShare()));
+		this.runner.addSpecialMetric(
+				new ShareOfIncompleteMissions("EON:" + ShareOfIncompleteMissions.NAME, m -> m == this.eonMission));
+
+		this.runner.addSpecialMetric(VehicleMetrics.createAverageDeficitSOC(this.eonMission, "EON"));
+
+		this.runner.addSpecialMetric(VehicleMetrics.createAverageVehicleDelay_min(this.eonMission, "EON"));
+
+		this.runner.addSpecialMetric(VehicleMetrics.createVehsOutOfChargeShare(this.eonMission, "EON"));
 
 		this.runner.addSpecialAnalyzer(new SingleMissionAnalyzer(this.eonMission, "EON mission"));
 	}
-
-//	static RTOG_Runner createRunner(double batteryCapacityFactor, double chargingRateFactor,
-//			double incidentIntensityFactor) throws IOException {
-//
-//		var runner = new RTOG_Runner();
-//
-//		new VehicleTypeModifier(VehicleType.readFromJsonFile(runner.vehicleTypeFile)) {
-//			@Override
-//			public double computeBatteryCapacity_kWh(VehicleType vehicleType) {
-//				return batteryCapacityFactor * vehicleType.getBatteryCapacity_kWh();
-//			}
-//
-//			@Override
-//			public double computeChargingRate_kW(VehicleType vehicleType) {
-//				return chargingRateFactor * vehicleType.getChargingRate_kW();
-//			}
-//		}.createVehicleTypeFile("modifiedVehicleTypes.json");
-//
-//		new ZoneModifier(
-//				Zone.readFromJsonFile(runner.zonesFile, IncidentType.readFromJsonFile(runner.incidentTypeFile))) {
-//			@Override
-//			public void updateIncidentType2Intensity_1_yr(String zoneId,
-//					Map<IncidentType, Double> scenarioIncidentType2Intensity_1_yr) {
-//				scenarioIncidentType2Intensity_1_yr.entrySet().stream()
-//						.forEach(e -> e.setValue(incidentIntensityFactor * e.getValue()));
-//			}
-//		}.createZoneFile("modifiedZones.json");
-//
-//		runner.vehicleTypeFile = new File("modifiedVehicleTypes.json");
-//		runner.zonesFile = new File("modifiedZones.json");
-//		runner.loadBaseScenario();
-//
-//		// >>>>> EON SCENARIO >>>>>
-//		// zone: 5710006498000
-//		// start: 2020-09-20 15:30:00
-//		runner.prototypeMissions.clear(); // only eon
-//		var eonMission = Mission.readFromJson(new File("./rtog/input/eon-mission-corrected.json"),
-//				runner.id2IncidentType, runner.id2Zone, runner.id2VehicleType, true).get(0);
-//		eonMission.setStartTime_h(15.5);
-//		runner.addSpecialMission(eonMission);
-//		// <<<<< EON SCENARIO <<<<<
-//
-//		return runner;
-//	}
-
-//	static void testSeasons() throws IOException {
-//		var runner = createRunner(1.0, 1.0, 1.0);
-//		for (var season : Season.values()) {
-//			for (var typeOfDay : TypeOfDay.values()) {
-//				System.out.println();
-//				System.out.println(season + ", " + typeOfDay);
-//				runner.run(30, season, typeOfDay, 100, 0.8);
-//			}
-//		}
-//	}
 
 	/*
 	 * 
@@ -173,8 +118,9 @@ class EonBrand {
 			runner.run(90, season, typeOfDay, 100, 1.0);
 			intensityFactor.add(incidentIntensityFactor);
 			numberOfMissions.add(runner.observableAnalyzer.getStatistics().get(NumberOfMissions.NAME).getMean());
-			timeToArrival.add(runner.observableAnalyzer.getStatistics().get(ObservableUtils.VEH_DELAY_MIN).getMean());
-			percentageIncomplete.add(runner.observableAnalyzer.getStatistics().get(ShareOfIncompleteMissions.NAME).getMean());
+			timeToArrival.add(runner.observableAnalyzer.getStatistics().get(VehicleMetrics.VEH_DELAY_MIN).getMean());
+			percentageIncomplete
+					.add(runner.observableAnalyzer.getStatistics().get(ShareOfIncompleteMissions.NAME).getMean());
 		}
 
 		System.out.println();
@@ -203,8 +149,9 @@ class EonBrand {
 			runner.run(90, season, typeOfDay, 100, 1.0);
 			chargingRateFactors.add(chargingRateFactor);
 			numberOfMissions.add(runner.observableAnalyzer.getStatistics().get(NumberOfMissions.NAME).getMean());
-			timeToArrival.add(runner.observableAnalyzer.getStatistics().get(ObservableUtils.VEH_DELAY_MIN).getMean());
-			percentageIncomplete.add(runner.observableAnalyzer.getStatistics().get(ShareOfIncompleteMissions.NAME).getMean());
+			timeToArrival.add(runner.observableAnalyzer.getStatistics().get(VehicleMetrics.VEH_DELAY_MIN).getMean());
+			percentageIncomplete
+					.add(runner.observableAnalyzer.getStatistics().get(ShareOfIncompleteMissions.NAME).getMean());
 		}
 
 		System.out.println();
@@ -234,8 +181,9 @@ class EonBrand {
 
 			batteryCapacityFactors.add(batteryCapacityFactor);
 			numberOfMissions.add(runner.observableAnalyzer.getStatistics().get(NumberOfMissions.NAME).getMean());
-			timeToArrival.add(runner.observableAnalyzer.getStatistics().get(ObservableUtils.VEH_DELAY_MIN).getMean());
-			percentageIncomplete.add(runner.observableAnalyzer.getStatistics().get(ShareOfIncompleteMissions.NAME).getMean());
+			timeToArrival.add(runner.observableAnalyzer.getStatistics().get(VehicleMetrics.VEH_DELAY_MIN).getMean());
+			percentageIncomplete
+					.add(runner.observableAnalyzer.getStatistics().get(ShareOfIncompleteMissions.NAME).getMean());
 		}
 
 		System.out.println();
@@ -266,8 +214,9 @@ class EonBrand {
 
 			minRelSOCs.add(minRelSOC);
 			numberOfMissions.add(runner.observableAnalyzer.getStatistics().get(NumberOfMissions.NAME).getMean());
-			timeToArrival.add(runner.observableAnalyzer.getStatistics().get(ObservableUtils.VEH_DELAY_MIN).getMean());
-			percentageIncomplete.add(runner.observableAnalyzer.getStatistics().get(ShareOfIncompleteMissions.NAME).getMean());
+			timeToArrival.add(runner.observableAnalyzer.getStatistics().get(VehicleMetrics.VEH_DELAY_MIN).getMean());
+			percentageIncomplete
+					.add(runner.observableAnalyzer.getStatistics().get(ShareOfIncompleteMissions.NAME).getMean());
 		}
 
 		System.out.println();
@@ -279,25 +228,22 @@ class EonBrand {
 		System.out.println();
 	}
 
-	/*
-	 * 
-	 */
-	static void test(Season season, TypeOfDay typeOfDay) throws IOException {
-			var eonBrand = new EonBrand(0.1, 1.0, 10.0);
-			var runner = eonBrand.runner;
-			runner.run(90, season, typeOfDay, 100, 1.0);
-	}
-
 	public static void main(String[] args) throws IOException {
-		System.out.println("STARTED ...");
 
-//		testIntensities(Season.AUTUMN, TypeOfDay.WORKDAY);
-//		testChargingRates(Season.AUTUMN, TypeOfDay.WORKDAY);
-//		testBatteryCapacities(Season.AUTUMN, TypeOfDay.WORKDAY);
-//		testMinimalChargingLevel(Season.AUTUMN, TypeOfDay.WORKDAY);
-		test(Season.AUTUMN, TypeOfDay.WORKDAY);
+		int replications = 100;
+		double batteryCapacityFactor = 0.7;
+		double chargingRateFactor = 0.7;
+		double minRelSOC = 0.7;
 
-		System.out.println("... DONE");
+		for (double incidentIntensityFactor : new double[] { 1.0, 2.0, 4.0, 8.0, 16.0 }) {
+			System.out.println("incidentIntensityFactor = " + incidentIntensityFactor);
+			System.out.println("minRelSOC = " + minRelSOC);
+			System.out.println();
+			var eonBrand = new EonBrand(batteryCapacityFactor, chargingRateFactor, incidentIntensityFactor);
+			var runner = eonBrand.runner;
+			runner.run(90, Season.AUTUMN, TypeOfDay.WORKDAY, (int) (replications), minRelSOC);
+			System.out.println();
+			System.out.println();
+		}
 	}
-
 }

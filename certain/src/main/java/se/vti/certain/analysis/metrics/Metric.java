@@ -1,7 +1,7 @@
 /**
- * se.vti.certain.analysis.observables
+ * se.vti.certain
  * 
- * Copyright (C) 2025 by Gunnar Flötteröd (VTI, LiU).
+ * Copyright (C) 2026 by Gunnar Flötteröd (VTI, LiU).
  * 
  * VTI = Swedish National Road and Transport Institute
  * LiU = Linköping University, Sweden
@@ -17,24 +17,17 @@
  * You should have received a copy of the GNU General Public License along with this program.
  * If not, see <https://www.gnu.org/licenses/>. See also COPYING and WARRANTY file.
  */
-package se.vti.certain.analysis.observables;
-
-import java.util.function.Function;
+package se.vti.certain.analysis.metrics;
 
 import se.vti.certain.simulation.missionimplementation.SystemState;
 
 /**
  * @author GunnarF
  */
-public class ShareOfNighttimeIncidents implements Function<SystemState, Double> {
+public interface Metric { 
 
-	public static String NAME = "Nighttime incidents [%]";
+	String name();
 
-	private final ShareOfDaytimeIncidents shareOfDaytimeIncidents = new ShareOfDaytimeIncidents();
-
-	@Override
-	public Double apply(SystemState state) {
-		return (100.0 - this.shareOfDaytimeIncidents.apply(state));
-	}
+	double evaluate(SystemState state);
 
 }

@@ -23,11 +23,10 @@ import java.io.File;
 import java.io.IOException;
 import java.util.Random;
 
-import se.vti.certain.analysis.ObservableReplicationAnalyzer;
 import se.vti.certain.analysis.ReplicationRunner;
-import se.vti.certain.analysis.observables.NumberOfMissions;
-import se.vti.certain.analysis.observables.ObservableUtils;
-import se.vti.certain.analysis.observables.ShareOfDaytimeIncidents;
+import se.vti.certain.analysis.metrics.MetricEvaluator;
+import se.vti.certain.analysis.metrics.NumberOfMissions;
+import se.vti.certain.analysis.metrics.VehicleMetrics;
 import se.vti.certain.datastructures.IncidentType;
 import se.vti.certain.datastructures.Mission;
 import se.vti.certain.datastructures.Station;
@@ -99,13 +98,11 @@ public class MinimalExample {
 				.setId2Vehicle(id2Vehicle).setPrototypeMissions(prototypeMissions);
 		replicationRunner.run();
 
-		var analyzer = new ObservableReplicationAnalyzer();
-		analyzer.addObservable(NumberOfMissions.NAME, new NumberOfMissions());
-		analyzer.addObservable(ShareOfDaytimeIncidents.NAME, new ShareOfDaytimeIncidents());
-		analyzer.addObservable(ObservableUtils.VEH_DELAY_MIN, ObservableUtils.createAverageVehicleDelay_min());
-		analyzer.addObservable(ObservableUtils.VEHS_OUT_OF_CHARGE, ObservableUtils.createVehsOutOfChargeShare());
-		analyzer.addObservable(ObservableUtils.DEFICIT_SOC, ObservableUtils.createAverageDeficitSOC());
-
+		var analyzer = new MetricEvaluator()
+		        .add(new NumberOfMissions())
+		        .add(VehicleMetrics.createAverageVehicleDelay_min())
+		        .add(VehicleMetrics.createVehsOutOfChargeShare())
+		        .add(VehicleMetrics.createAverageDeficitSOC());
 		analyzer.process(replicationRunner.getSimulatedSystemStates());
 		System.out.println(analyzer);
 
