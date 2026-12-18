@@ -46,13 +46,13 @@ public class BlockAverageTerminationCriterion<X> implements TerminationCriterion
 
 	private double relativeVarianceTolerance = 0.1;
 
-	private int checkInterval = 1000;
+	private long checkInterval = 1000;
 
 	private FileAppender statsLogger = null;
 
 	private boolean runIndefinitely = false;
 
-	private int minNumberOfStableSamples = 0;
+	private long minNumberOfStableIterations = 0;
 
 	// --------------- INTERNAL STATES, PACKAGE PRIVATE FOR TESTING ---------------
 
@@ -99,7 +99,7 @@ public class BlockAverageTerminationCriterion<X> implements TerminationCriterion
 		return this;
 	}
 
-	public BlockAverageTerminationCriterion<X> setCheckInterval(int interval) {
+	public BlockAverageTerminationCriterion<X> setCheckInterval(long interval) {
 		if (interval % 10 != 0) {
 			throw new IllegalArgumentException("checkInterval must be a multiple of ten.");
 		}
@@ -125,8 +125,8 @@ public class BlockAverageTerminationCriterion<X> implements TerminationCriterion
 		return this;
 	}
 
-	public BlockAverageTerminationCriterion<X> setMinNumberOfStableSamples(int minNumberOfStableSamples) {
-		this.minNumberOfStableSamples = minNumberOfStableSamples;
+	public BlockAverageTerminationCriterion<X> setMinNumberOfStableIterations(long minNumberOfStableIterations) {
+		this.minNumberOfStableIterations = minNumberOfStableIterations;
 		return this;
 	}
 
@@ -270,7 +270,7 @@ public class BlockAverageTerminationCriterion<X> implements TerminationCriterion
 			// check stabilization
 
 			this.stabilized = (toleranceViolation <= 0.0)
-					&& (this.sampleSum.size() - burnInIndex >= this.minNumberOfStableSamples);
+					&& (this.sampleSum.size() - burnInIndex >= this.minNumberOfStableIterations);
 		}
 	}
 
@@ -329,11 +329,11 @@ public class BlockAverageTerminationCriterion<X> implements TerminationCriterion
 //			varSum += d * d;
 //		}
 //		double variance = varSum / Math.max(n - 1, 1);
-		double variance = 
-				((this.getCumulative(this.sampleSquareSum, to)
+		double variance = ((this.getCumulative(this.sampleSquareSum, to)
 				- this.getCumulative(this.sampleSquareSum, from)) - sum * sum / n) / Math.max(n - 1, 1);
 		variance = Math.max(0.0, variance); // hedge against numerical problems
-		//		if (Math.abs(secondVariance - variance) / (secondVariance + variance) > 1e-8) {
+		// if (Math.abs(secondVariance - variance) / (secondVariance + variance) > 1e-8)
+		// {
 //			throw new RuntimeException("Too large error in recursive mean calculation: "
 //					+ (secondVariance - variance) / (secondVariance + variance));
 //		}

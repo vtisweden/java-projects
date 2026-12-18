@@ -141,7 +141,7 @@ class BlockAverageTerminationCriterionTest {
                 .setExtractor(Double::doubleValue)
                 .setMinSamples(100)
                 .setCheckInterval(10)
-                .setMinNumberOfStableSamples(200);
+                .setMinNumberOfStableIterations(200);
 
         criterion.start();
         for (int i = 0; i < 100; i++) {
