@@ -113,6 +113,7 @@ public class NetworkReader {
 
 	public NetworkReader setOnlyDomestic(boolean onlyDomestic) {
 		log.info("Setting onlyDomestic to " + onlyDomestic);
+		this.onlyDomestic = onlyDomestic;
 		return this;
 	}
 

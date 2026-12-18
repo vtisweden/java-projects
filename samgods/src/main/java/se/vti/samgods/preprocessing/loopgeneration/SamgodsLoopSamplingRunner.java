@@ -25,7 +25,6 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.Paths;
 import java.util.ArrayList;
-import java.util.Arrays;
 import java.util.Collections;
 import java.util.List;
 import java.util.stream.Collectors;
@@ -60,7 +59,7 @@ import se.vti.utils.misc.metropolishastings.terminationcriteria.BlockAverageTerm
  * @author GunnarF
  *
  */
-class SamgodsLoopSamplingRunner {
+public class SamgodsLoopSamplingRunner {
 
 	// -------------------- CONSTANTS --------------------
 
@@ -224,13 +223,11 @@ class SamgodsLoopSamplingRunner {
 		} catch (IOException e) {
 			throw new RuntimeException(e);
 		}
-//		System.out.println("ABORTING");
-//		System.exit(0);
 
 		var scenarioBuilder = new ScenarioBuilder<NodeWithCoords>().setTimeBinSize_h(timeBinSize_h)
 				.setNumberOfTimeBins(periodLength_h / timeBinSize_h);
 		scenarioBuilder.addNodes(this.dataContainer.getAllSamplingNodesView());
-		scenarioBuilder.setMoveDistanceFunction((a, b) -> this.dataContainer.getTransportDuration_h(a, b));
+		scenarioBuilder.setMoveDistanceFunction((a, b) -> this.dataContainer.getTransportDistance_km(a, b));
 		scenarioBuilder.setMoveTimeFunction((a, b) -> this.dataContainer.getTransportDuration_h(a, b));
 		this.samplingScenario = scenarioBuilder.build();
 
@@ -368,7 +365,10 @@ class SamgodsLoopSamplingRunner {
 				coveredODsOverRoundtripSharesByKTonVolumes);
 		var coveredODsOverRoundtripSharesBySizesStats = computeStatistics(coveredODsOverRoundtripSharesBySizes);
 
-		final double[] cumulativeODCoverageOverStates = computeCumulativeODCoverageOverStates(odIndex2NumberOfVisists);
+		final double[] cumulativeODCoverageOverStates = new double[odIndex2NumberOfVisists.size()];
+		final double[] cumulativeKTonCoverageOverStates = new double[odIndex2NumberOfVisists.size()];
+		computeCumulativeCoverageOverStates(odIndex2NumberOfVisists, cumulativeODCoverageOverStates,
+				cumulativeKTonCoverageOverStates);
 
 		try (PrintWriter writer = new PrintWriter("summary-stats.tsv")) {
 
@@ -397,19 +397,23 @@ class SamgodsLoopSamplingRunner {
 			writer.print("\tlargest kTonKm efficiency first");
 			writer.println("\tlargest kTon efficiency first");
 
-			double prevShareOfRoundTrips = 0.0;
+//			double prevShareOfRoundTrips = 0.0;
 			for (int bin = 0; bin < kTonKmEfficiencyHistogramStats.length; bin++) {
-				double shareOfRoundTrips = (bin + 1.0) / kTonKmEfficiencyHistogramStats.length;
-
-				writer.print(prevShareOfRoundTrips + "-" + shareOfRoundTrips);
+				// double shareOfRoundTrips = (bin + 1.0) / kTonKmEfficiencyHistogramStats.length;
+				int shareOfRoundTrips_percent = (int) Math.round(
+			            100.0 * (bin + 1) / kTonKmEfficiencyHistogramStats.length);
+				
+				// writer.print(prevShareOfRoundTrips + "-" + shareOfRoundTrips);
+				writer.print(shareOfRoundTrips_percent + "%");
 				writeStats(writer, sizeHistogramStats[bin]);
 				writeStats(writer, kTonKmEfficiencyHistogramStats[bin]);
 				writeStats(writer, tKonEfficiencyHistogramStats[bin]);
 				writeStats(writer, kTonKmEfficienciesOverSizesStats[bin]);
 				writeStats(writer, kTonEfficienciesOverSizesStats[bin]);
 
-				writer.print("\t" + 0.0 + "-" + shareOfRoundTrips);
-
+				// writer.print("\t" + 0.0 + "-" + shareOfRoundTrips);
+				writer.print("\t" + shareOfRoundTrips_percent + "%");
+				
 				writeStats(writer, coveredDemandSharesOverRoundtripSharesBySizesStats[bin]);
 				writeStats(writer, coveredDemandSharesOverRoundTripSharesByKTonVolumesStats[bin]);
 				writeStats(writer, coveredDemandSharesOverRoundTripSharesByKTonKmEfficienciesStats[bin]);
@@ -422,52 +426,55 @@ class SamgodsLoopSamplingRunner {
 
 				writer.println();
 
-				prevShareOfRoundTrips = shareOfRoundTrips;
+//				prevShareOfRoundTrips = shareOfRoundTrips;
 			}
 
 			writer.println();
-			
+
 			writer.print("stationary iterations:");
 			for (int i = 0; i < cumulativeODCoverageOverStates.length; i++) {
 				writer.print("\t" + (i + 1) * this.stateLoggingInterval());
 			}
 			writer.println();
-			
+
 			writer.print("cumulative OD coverage:");
 			for (double value : cumulativeODCoverageOverStates) {
+				writer.print("\t" + value);
+			}
+			writer.println();
+
+			writer.print("cumulative demand coverage:");
+			for (double value : cumulativeKTonCoverageOverStates) {
 				writer.print("\t" + value);
 			}
 			writer.println();
 		}
 	}
 
-	private static double[] computeCumulativeODCoverageOverStates(List<double[]> odIndex2NumberOfVisists) {
-
-		if (odIndex2NumberOfVisists.isEmpty()) {
-			return new double[0];
-		}
+	private void computeCumulativeCoverageOverStates(List<double[]> odIndex2NumberOfVisists,
+			double[] cumulativeODCoverage, double[] cumulativeKTonCoverage) {
 
 		final int numberOfODs = odIndex2NumberOfVisists.get(0).length;
 		final boolean[] covered = new boolean[numberOfODs];
-		final double[] result = new double[odIndex2NumberOfVisists.size()];
 
 		int coveredODCount = 0;
+		double coveredKTon = 0.0;
 
 		for (int stateIndex = 0; stateIndex < odIndex2NumberOfVisists.size(); stateIndex++) {
-
 			final double[] odIndex2NumberOfVisits = odIndex2NumberOfVisists.get(stateIndex);
 
 			for (int odIndex = 0; odIndex < numberOfODs; odIndex++) {
 				if (!covered[odIndex] && odIndex2NumberOfVisits[odIndex] > 0.0) {
 					covered[odIndex] = true;
 					coveredODCount++;
+					coveredKTon += this.dataContainer.getDemand_kTon(odIndex);
 				}
 			}
 
-			result[stateIndex] = ((double) coveredODCount) / numberOfODs;
-		}
+			cumulativeODCoverage[stateIndex] = ((double) coveredODCount) / numberOfODs;
 
-		return result;
+			cumulativeKTonCoverage[stateIndex] = coveredKTon / this.dataContainer.getTotalDemand_kTon();
+		}
 	}
 
 	private static void writeStats(PrintWriter writer, DescriptiveStatistics stats) {
@@ -527,19 +534,72 @@ class SamgodsLoopSamplingRunner {
 		return result;
 	}
 
-	void createGIS(String[] args) {
+//	void createGIS(String[] args) throws IOException {
+//
+//		System.out.println("STARTED createGIS ...");
+//
+//		int burnInIteration = readBurnInIteration(Paths.get("./convergenceStats.tsv"));
+//
+//		List<MultiRoundTrip<NodeWithCoords>> allRoundTrips = new ArrayList<>();
+//		try {
+//			for (java.nio.file.Path path : java.nio.file.Files.list(Path.of("./results"))
+//					.collect(Collectors.toList())) {
+//				System.out.println("Loading sample: " + path.toString());
+//				MultiRoundTrip<NodeWithCoords> roundTrips = MultiRoundTripJsonIO.singleton()
+//						.readFromFile(samplingScenario, path.toAbsolutePath().toString());
+//				roundTrips.addSummary(
+//						new ODCoverage<NodeWithCoords>(roundTrips.size(), dataContainer, epsilon, Connectivity.FULL));
+//				roundTrips.recomputeSummaries();
+//				allRoundTrips.add(roundTrips);
+//			}
+//		} catch (Exception e) {
+//			throw new RuntimeException(e);
+//		}
+//
+//		GeoJsonWriters.writeCoverage(this.dataContainer, allRoundTrips);
+//
+//		System.out.println("... DONE");
+//	}
 
+	
+	void createGIS(String[] args) throws IOException {
 		System.out.println("STARTED createGIS ...");
 
+		final int burnInIteration = readBurnInIteration(Paths.get("./convergenceStats.tsv"));
+		System.out.println("burn-in iteration = " + burnInIteration);
+
 		List<MultiRoundTrip<NodeWithCoords>> allRoundTrips = new ArrayList<>();
+
 		try {
-			for (java.nio.file.Path path : java.nio.file.Files.list(Path.of("./results"))
+			for (Path path : Files.list(Path.of("./states"))
+					.filter(Files::isRegularFile)
+					.filter(path -> {
+						String fileName = path.getFileName().toString();
+						if (!fileName.startsWith("roundTrips.") || !fileName.endsWith(".json")) {
+							return false;
+						}
+
+						int iteration = Integer.parseInt(fileName.substring(
+								"roundTrips.".length(),
+								fileName.length() - ".json".length()));
+
+						return iteration >= burnInIteration;
+					})
+					.sorted()
 					.collect(Collectors.toList())) {
-				System.out.println("Loading sample: " + path.toString());
-				MultiRoundTrip<NodeWithCoords> roundTrips = MultiRoundTripJsonIO.singleton()
-						.readFromFile(samplingScenario, path.toAbsolutePath().toString());
-				roundTrips.addSummary(
-						new ODCoverage<NodeWithCoords>(roundTrips.size(), dataContainer, epsilon, Connectivity.FULL));
+
+				System.out.println("Loading sample: " + path);
+
+				MultiRoundTrip<NodeWithCoords> roundTrips =
+						MultiRoundTripJsonIO.singleton()
+								.readFromFile(samplingScenario, path.toAbsolutePath().toString());
+
+				roundTrips.addSummary(new ODCoverage<NodeWithCoords>(
+						roundTrips.size(),
+						dataContainer,
+						epsilon,
+						Connectivity.FULL));
+
 				roundTrips.recomputeSummaries();
 				allRoundTrips.add(roundTrips);
 			}
@@ -551,25 +611,31 @@ class SamgodsLoopSamplingRunner {
 
 		System.out.println("... DONE");
 	}
-
+	
+	
+	
+	
 	public static void main(String[] args) throws IOException {
 
-		new SamgodsLoopSamplingRunner(args, new SamgodsSamplingVariant() {
-		}).runSimulation();
+//		new SamgodsLoopSamplingRunner(args, new SamgodsSamplingVariant() {
+//		}).runSimulation();
+//
+//		new SamgodsLoopSamplingRunner(args, new SamgodsSamplingVariant() {
+//		}).analyzeStates();
+//
+//		new SamgodsLoopSamplingRunner(args, new SamgodsSamplingVariant() {
+//		}).createGIS(args);
 
-		new SamgodsLoopSamplingRunner(args, new SamgodsSamplingVariant() {
-		}).analyzeStates();
+		new SamgodsLoopSamplingRunner(new String[] { "-configFileName", "config.xml", "-loopCnt", "1000",
+		"-maxCoverageError", "0.1", "-commodity", "AGRICULTURE", "-transportMode", "Road", "-connectivity",
+		"DIRECT", "-precision", "0.2", "-epsilon", "1.0" }, new SamgodsSamplingVariant() {
+		}).runSimulation();
 
 //		new SamgodsLoopSamplingRunner(
 //				new String[] { "-configFileName", "config.xml", "-loopCnt", "1000", 
 //						"-commodity", "AGRICULTURE", "-transportMode", "Road", "-connectivity", "DIRECT" },
 //				new SamgodsSamplingVariant() {
 //				}).analyzeStates();
-
-//		new SamgodsLoopSamplingRunner(new String[] { "-configFileName", "config.xml", "-loopCnt", "1000",
-//				"-maxCoverageError", "0.1", "-commodity", "AGRICULTURE", "-transportMode", "Road", "-connectivity",
-//				"DIRECT", "-precision", "0.2", "-epsilon", "1.0" }, new SamgodsSamplingVariant() {
-//				}).runSimulation();
 
 //		new SamgodsLoopSamplingRunner(
 //				new String[] { "-configFileName", "config.xml", "-loopCnt", "1000", "-stationCnt", "200",

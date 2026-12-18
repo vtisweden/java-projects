@@ -132,6 +132,8 @@ class GeoJsonWriters {
 
 	static void writeCoverage(ScenarioContainer scenarioData, List<MultiRoundTrip<NodeWithCoords>> allRoundTrips) {
 
+		boolean considerCharging = false;
+
 		double totalTarget_kTon = scenarioData.getTotalDemand_kTon(); // total sent == total received
 
 		/*
@@ -145,7 +147,7 @@ class GeoJsonWriters {
 		Map<Id<Node>, DescriptiveStatistics> sender2DisconnectedFlowStats_kTon = new LinkedHashMap<>();
 		Map<Id<Node>, DescriptiveStatistics> receiver2DisconnectedFlowStats_kTon = new LinkedHashMap<>();
 
-		Map<Id<Node>, Integer> node2chargings = new LinkedHashMap<>();
+		Map<Id<Node>, Integer> node2chargings = considerCharging ? new LinkedHashMap<>() : null;
 		Map<Id<Node>, Integer> node2visits = new LinkedHashMap<>();
 
 		int i = 0;
@@ -156,10 +158,12 @@ class GeoJsonWriters {
 			int totalCoverage = scenarioData.getOD2Demand_kTon_View().keySet().stream()
 					.mapToInt(od -> demandCoverage.getNumberOfConnectingRoundTrips(od)).sum();
 
-			for (var samplingNodeAndUsage : ChargingUtils.singleton().computeChargingNodeUsages(roundTrips)
-					.entrySet()) {
-				node2chargings.compute(scenarioData.getSamgodsNodeId(samplingNodeAndUsage.getKey()),
-						(n, c) -> (c == null ? 0 : c) + samplingNodeAndUsage.getValue());
+			if (considerCharging) {
+				for (var samplingNodeAndUsage : ChargingUtils.singleton().computeChargingNodeUsages(roundTrips)
+						.entrySet()) {
+					node2chargings.compute(scenarioData.getSamgodsNodeId(samplingNodeAndUsage.getKey()),
+							(n, c) -> (c == null ? 0 : c) + samplingNodeAndUsage.getValue());
+				}
 			}
 
 			for (var roundTrip : roundTrips) {
@@ -271,10 +275,12 @@ class GeoJsonWriters {
 			return (stat == null || stat.getN() == 0) ? "null" : "" + stat.getPercentile(50.0);
 		});
 
-		labels.add("ChargingStationUsage");
-		extractors.add(node -> {
-			return "" + ((double) node2chargings.getOrDefault(node, 0)) / allRoundTrips.size();
-		});
+		if (considerCharging) {
+			labels.add("ChargingStationUsage");
+			extractors.add(node -> {
+				return "" + ((double) node2chargings.getOrDefault(node, 0)) / allRoundTrips.size();
+			});
+		}
 
 		labels.add("Visits");
 		extractors.add(node -> {
@@ -288,33 +294,35 @@ class GeoJsonWriters {
 
 		writeNodeValues("coverageStats.json", labels, extractors, allSamgodNodeIds, scenarioData);
 
-		try {
-			PrintWriter writer = new PrintWriter("stationUsageOverVolume.tsv");
-			writer.println("Throughput[kTon]\tChargingUsages");
-			for (Id<Node> samgodsNodeId : scenarioData.getSamgodsNodeId2SamplingNodesView().keySet()) {
-				writer.print(scenarioData.getTotalSent_kTon(samgodsNodeId)
-						+ scenarioData.getTotalReceived_kTon(samgodsNodeId));
-				writer.print("\t");
-				writer.println(node2chargings.getOrDefault(samgodsNodeId, 0));
+		if (considerCharging) {
+			try {
+				PrintWriter writer = new PrintWriter("stationUsageOverVolume.tsv");
+				writer.println("Throughput[kTon]\tChargingUsages");
+				for (Id<Node> samgodsNodeId : scenarioData.getSamgodsNodeId2SamplingNodesView().keySet()) {
+					writer.print(scenarioData.getTotalSent_kTon(samgodsNodeId)
+							+ scenarioData.getTotalReceived_kTon(samgodsNodeId));
+					writer.print("\t");
+					writer.println(node2chargings.getOrDefault(samgodsNodeId, 0));
+				}
+				writer.flush();
+				writer.close();
+			} catch (FileNotFoundException e) {
+				throw new RuntimeException(e);
 			}
-			writer.flush();
-			writer.close();
-		} catch (FileNotFoundException e) {
-			throw new RuntimeException(e);
-		}
 
-		try {
-			PrintWriter writer = new PrintWriter("stationUsageOverVisits.tsv");
-			writer.println("Visits\tChargingUsages");
-			for (Id<Node> samgodsNodeId : scenarioData.getSamgodsNodeId2SamplingNodesView().keySet()) {
-				writer.print(node2visits.getOrDefault(samgodsNodeId, 0));
-				writer.print("\t");
-				writer.println(node2chargings.getOrDefault(samgodsNodeId, 0));
+			try {
+				PrintWriter writer = new PrintWriter("stationUsageOverVisits.tsv");
+				writer.println("Visits\tChargingUsages");
+				for (Id<Node> samgodsNodeId : scenarioData.getSamgodsNodeId2SamplingNodesView().keySet()) {
+					writer.print(node2visits.getOrDefault(samgodsNodeId, 0));
+					writer.print("\t");
+					writer.println(node2chargings.getOrDefault(samgodsNodeId, 0));
+				}
+				writer.flush();
+				writer.close();
+			} catch (FileNotFoundException e) {
+				throw new RuntimeException(e);
 			}
-			writer.flush();
-			writer.close();
-		} catch (FileNotFoundException e) {
-			throw new RuntimeException(e);
 		}
 	}
 
