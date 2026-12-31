@@ -27,6 +27,7 @@
 	<module>samgods</module>
 	<module>tramodby</module>
 	<module>utils</module>
+	<module>renate</module>
   </modules>
 
   <repositories>
